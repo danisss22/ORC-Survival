@@ -98,14 +98,24 @@ function confirm_() {
   else if (state === 'win') lv < 49 ? start(lv + 1) : state = 'levels';
   else if (state === 'lose') start(lv);
 }
+function back() {
+  if (state === 'charsel') state = 'menu';
+  else if (['levels', 'play', 'pause', 'intro', 'win', 'lose'].includes(state)) state = state === 'levels' ? 'charsel' : 'levels';
+}
 function pause() { if (state === 'play') state = 'pause'; else if (state === 'pause') state = 'play'; }
 function setKey(k, v) {
   keys[k] = v;
   if (!v) return;
   if (k === ' ') state === 'intro' ? advanceIntro() : attack();
   if (k === 'q') skill();
+  if (k === 'back' || k === 'backspace') back();
+  if (k === 'home') state = 'menu';
   if (k === 'enter') confirm_();
-  if (k === 'p' || k === 'escape') pause();
+  if (k === 'p' || k === 'escape') {
+    if (state === 'levels') state = 'charsel';
+    else if (state === 'charsel') state = 'menu';
+    else pause();
+  }
   if (k === 'm') mute = !mute;
 }
 addEventListener('keydown', e => {
@@ -355,7 +365,9 @@ function draw() {
       x.drawImage(img.skills, i * 32, 0, 32, 32, px + 24, 164, 12, 12);
       hot.push({ x: px, y: 46, w: 72, h: 130, fn: () => { save.ch = i; persist(); } });
     });
+    btn('⌂', 4, 4, 24, 22, () => state = 'menu');
     btn('LANJUT', 120, 192, 80, 22, confirm_);
+    btn('← Kembali', 4, 4, 56, 18, back);
     return;
   }
   if (state === 'levels') {
@@ -366,11 +378,14 @@ function draw() {
       const n = page * 10 + k, px = 32 + (k % 5) * 58, py = 50 + Math.floor(k / 5) * 66, open = n < save.open;
       pic(open ? (save.stars[n] ? 'node2' : 'node1') : 'node5', px, py, 38, open ? () => start(n) : null);
       text(String(n + 1), px + 19, py + 24, 11);
-      for (let s = 0; s < 3; s++) pic(save.stars[n] > s ? 'star1' : 'star2', px + 4 + s * 11, py + 42, 10);
+      if (open) for (let s = 0; s < 3; s++) pic(save.stars[n] > s ? 'star1' : 'star2', px + 4 + s * 11, py + 42, 10);
     }
     if (page > 0) btn('<', 4, 100, 22, 28, () => page--);
     if (page < 4) btn('>', 294, 100, 22, 28, () => page++);
+    btn('⌂', 4, 4, 24, 22, () => state = 'menu');
+    btn('↩', 32, 4, 24, 22, () => state = 'charsel');
     btn('Ganti Karakter', 110, 196, 100, 18, () => state = 'charsel');
+    btn('← Menu', 4, 4, 48, 18, () => state = 'menu');
     text(`${ch().name} · tiap level ada bos`, 160, 230, 8);
     return;
   }

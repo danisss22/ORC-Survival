@@ -6,9 +6,9 @@
 body{margin:0;background:#14210f;color:#fff;font:14px system-ui;text-align:center}
 canvas{width:min(100vw,133vh,960px);touch-action:none}
 button{font-size:20px;padding:12px 18px;margin:2px;user-select:none;touch-action:none}
+@media (hover:hover) and (pointer:fine){#pad{display:none}}
 </style>
 <canvas id="c" width="640" height="480"></canvas>
-<p>WASD/panah: gerak · Spasi: serang · Q: skill · P: jeda · Enter: lanjut</p>
-<div><button data-k="arrowleft">◀</button><button data-k="arrowup">▲</button><button data-k="arrowdown">▼</button><button data-k="arrowright">▶</button><button data-k=" ">⚔</button><button data-k="q">⚡</button><button data-k="p">⏸</button><button data-k="enter">⏎</button></div>
+<div id="pad"><button data-k="arrowleft">◀</button><button data-k="arrowup">▲</button><button data-k="arrowdown">▼</button><button data-k="arrowright">▶</button><button data-k=" ">⚔</button><button data-k="q">⚡</button><button data-k="p">⏸</button><button data-k="enter">⏎</button></div>
 <script src="game.js"></script>
 </html>
