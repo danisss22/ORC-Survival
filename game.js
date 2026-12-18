@@ -238,15 +238,51 @@ function pic(n, px, py, w, fn) {
   if (fn) hot.push({ x: px, y: py, w, h, fn });
 }
 function text(s, px, py, size = 10, color = '#fff', al = 'center') {
-  x.font = `bold ${size}px monospace`; x.textAlign = al;
-  x.lineWidth = 3; x.strokeStyle = '#1b1020'; x.strokeText(s, px, py);
+  x.font = `bold ${size}px monospace`; x.textAlign = al; x.lineJoin = 'round';
+  x.lineWidth = 3; x.strokeStyle = '#0b0b10'; x.strokeText(s, px, py);
   x.fillStyle = color; x.fillText(s, px, py);
 }
-function btn(label, px, py, w, h, fn) {
-  x.fillStyle = '#3a2a4a'; x.fillRect(px, py, w, h);
-  x.strokeStyle = '#ffd23f'; x.lineWidth = 1; x.strokeRect(px + .5, py + .5, w - 1, h - 1);
-  text(label, px + w / 2, py + h / 2 + 4, 9);
+function panel(px, py, w, h, hl) {
+  x.fillStyle = '#0b0b10'; x.fillRect(px - 1, py - 1, w + 2, h + 2);
+  x.fillStyle = hl ? '#3b3648' : '#2a2833'; x.fillRect(px, py, w, h);
+  x.fillStyle = '#18171f'; x.fillRect(px + 2, py + 2, w - 4, h - 4);
+  x.fillStyle = '#ffffff12'; x.fillRect(px + 2, py + 2, w - 4, 1);
+  x.fillStyle = hl ? '#ffd23f' : '#5a566a';
+  for (const [cx, cy] of [[px + 1, py + 1], [px + w - 3, py + 1], [px + 1, py + h - 3], [px + w - 3, py + h - 3]]) x.fillRect(cx, cy, 2, 2);
+}
+function btn(label, px, py, w, h, fn, main) {
+  x.fillStyle = '#0b0b10'; x.fillRect(px - 1, py - 1, w + 2, h + 2);
+  x.fillStyle = main ? '#4a3d1c' : '#33313e'; x.fillRect(px, py, w, h);
+  x.fillStyle = main ? '#7a6428' : '#524e63'; x.fillRect(px, py, w, 1);
+  x.fillStyle = '#00000066'; x.fillRect(px, py + h - 2, w, 2);
+  text(label, px + w / 2, py + h / 2 + 3, 8, main ? '#ffd23f' : '#e8e8f0');
   hot.push({ x: px, y: py, w, h, fn });
+}
+const HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+function heart(px, py, full) {
+  HEART.forEach((r, j) => [...r].forEach((c, i) => {
+    if (c !== 'X') return;
+    x.fillStyle = full ? (j < 2 && i < 3 ? '#ff8a8a' : '#e8323c') : '#3a2a30';
+    x.fillRect(px + i, py + j, 1, 1);
+  }));
+}
+function bar(px, py, w, h, f, col) {
+  x.fillStyle = '#0b0b10'; x.fillRect(px - 1, py - 1, w + 2, h + 2);
+  x.fillStyle = '#2a2833'; x.fillRect(px, py, w, h);
+  x.fillStyle = col; x.fillRect(px, py, Math.round(w * Math.max(0, Math.min(1, f))), h);
+  x.fillStyle = '#0b0b1088';
+  for (let sx = 8; sx < w; sx += 8) x.fillRect(px + sx, py, 1, h);
+}
+function vignette() {
+  for (let i = 0; i < 8; i++) {
+    const d = (8 - i) * 5; x.fillStyle = 'rgba(0,0,0,.08)';
+    x.fillRect(0, 0, 320, d); x.fillRect(0, 240 - d, 320, d); x.fillRect(0, 0, d, 240); x.fillRect(320 - d, 0, d, 240);
+  }
+}
+function heroAt(i, px, py) {
+  const c = CHARS[i];
+  if (c.id === 'sword') frame(img.idle1, Math.floor(clock * 6) % 12, 0, px, py);
+  else { const s = img[c.id + '_idle']; frame(s, Math.floor(clock * 5) % Math.round(s.width / 48), 0, px, py, 1, 48, 34); }
 }
 function floorFill(n) { x.fillStyle = x.createPattern(img[n], 'repeat'); x.fillRect(0, 0, 320, 240); }
 function frame(s, col, row, px, py, flip = 1, sz = 64, oy = 36) {
@@ -301,22 +337,31 @@ function scene() {
   for (const s of shots) { x.fillStyle = '#ff5030'; x.beginPath(); x.arc(s.x, s.y, 4, 0, 7); x.fill(); x.fillStyle = '#ffe27a'; x.beginPath(); x.arc(s.x, s.y, 2, 0, 7); x.fill(); }
   for (const f of puffs) text('✦', f.x, f.y, 10 + (0.3 - f.t) * 50, '#ffe27a');
   for (const f of fx) { x.strokeStyle = '#7fe0ff'; x.lineWidth = 2; x.beginPath(); x.arc(f.x, f.y - 10, (0.4 - f.t) * 150, 0, 7); x.stroke(); }
-  for (let i = 0; i < p.hp; i++) pic('heart', 6 + i * 15, 5, 13);
+  const c0 = ch();
+  panel(4, 4, 104, 34); panel(8, 8, 26, 26, 1);
+  if (c0.id === 'sword') x.drawImage(img.idle1, 14, 10, 36, 36, 9, 9, 24, 24);
+  else x.drawImage(img[c0.id + '_idle'], 8, 4, 32, 32, 9, 9, 24, 24);
+  for (let i = 0; i < c0.hp; i++) heart(40 + i * 10, 9, i < p.hp);
+  bar(40, 24, 62, 5, 1 - p.sk / 6, '#3fc8e8');
+  text('SKILL', 40, 36, 5, '#8fe0f0', 'left');
   if (boss) {
-    text(C.name, 160, 34, 8, '#ff8080');
-    x.fillStyle = '#0008'; x.fillRect(90, 38, 140, 5);
-    x.fillStyle = '#e03030'; x.fillRect(90, 38, 140 * Math.max(0, boss.hp / boss.max), 5);
+    panel(70, 4, 180, 24);
+    text(C.name, 160, 14, 7, '#ff8a8a');
+    bar(76, 18, 168, 5, boss.hp / boss.max, '#e03030');
   } else {
-    text(`Level ${lv + 1}  Musuh ${kills}/${C.goal}`, 185, 14);
-    x.fillStyle = '#0008'; x.fillRect(130, 19, 110, 4);
-    x.fillStyle = '#ffd23f'; x.fillRect(130, 19, 110 * Math.min(1, kills / C.goal), 4);
+    panel(122, 4, 76, 24);
+    text(`LV ${lv + 1}  ${kills}/${C.goal}`, 160, 14, 7, '#ffd23f');
+    bar(128, 18, 64, 5, kills / C.goal, '#ffd23f');
   }
-  pic('pause', 292, 4, 24, pause);
-  const ic = CHARS.indexOf(ch());
-  x.drawImage(img.skills, ic * 32, 0, 32, 32, 6, 212, 22, 22);
-  hot.push({ x: 6, y: 212, w: 22, h: 22, fn: skill });
-  if (p.sk > 0) { x.fillStyle = '#000b'; x.fillRect(6, 212, 22, 22 * Math.min(1, p.sk / 6)); }
-  text('Q', 34, 228, 9);
+  panel(290, 4, 26, 26, 1);
+  x.fillStyle = '#e8e8f0'; x.fillRect(298, 11, 3, 12); x.fillRect(305, 11, 3, 12);
+  hot.push({ x: 290, y: 4, w: 26, h: 26, fn: pause });
+  const ic = CHARS.indexOf(c0);
+  panel(4, 204, 32, 32, 1);
+  x.drawImage(img.skills, ic * 32, 0, 32, 32, 9, 209, 22, 22);
+  hot.push({ x: 4, y: 204, w: 32, h: 32, fn: skill });
+  if (p.sk > 0) { x.fillStyle = '#000b'; x.fillRect(9, 209, 22, 22 * Math.min(1, p.sk / 6)); }
+  text('Q', 32, 234, 7, '#ffd23f');
 }
 function drawIntro() {
   scene();
@@ -342,51 +387,58 @@ function draw() {
   x.imageSmoothingEnabled = false;
   hot = [];
   if (state === 'menu') {
-    floorFill('t4');
-    text('ORC SURVIVAL', 160, 62, 28, '#ffd23f');
-    text('50 level · 50 bos · 4 pahlawan', 160, 84);
-    btn('MULAI', 120, 110, 80, 24, confirm_);
-    text('Gerak: WASD/panah · Serang: Spasi', 160, 180, 9);
-    text('Skill: Q · Jeda: P · Suara: M', 160, 194, 9);
+    floorFill('t4'); vignette();
+    for (const fx_ of [34, 286]) x.drawImage(img.fire, 80, Math.floor(clock * 10) % 6 * 48, 48, 48, fx_ - 24, 56, 48, 48);
+    panel(56, 22, 208, 104, 1);
+    text('ORC SURVIVAL', 160, 66, 26, '#ffd23f');
+    text('50 level · 50 bos · 4 pahlawan', 160, 84, 8, '#cfcfe0');
+    btn('▶ MULAI', 118, 96, 84, 22, confirm_, 1);
+    CHARS.forEach((c, i) => heroAt(i, 80 + i * 53, 178));
+    panel(30, 190, 260, 44);
+    text('Gerak: WASD/panah · Serang: Spasi · Skill: Q', 160, 206, 7, '#cfcfe0');
+    text('Jeda: P · Suara: M · Kembali: Esc', 160, 217, 7, '#cfcfe0');
+    text(`Level terbuka ${Math.min(save.open, 50)}/50 · ★ ${save.stars.reduce((a, b) => a + b, 0)}/150`, 160, 229, 7, '#ffd23f');
     return;
   }
   if (state === 'charsel') {
-    floorFill('t4');
-    text('PILIH PAHLAWAN', 160, 30, 16, '#ffd23f');
+    floorFill('t4'); vignette();
+    panel(80, 6, 160, 28, 1);
+    text('PILIH PAHLAWAN', 160, 25, 14, '#ffd23f');
     CHARS.forEach((c, i) => {
       const px = 8 + i * 78, on = save.ch === i;
-      x.fillStyle = on ? '#4a3a6a' : '#2a1d38'; x.fillRect(px, 46, 72, 130);
-      x.strokeStyle = on ? '#ffd23f' : '#6a5a7a'; x.lineWidth = 1; x.strokeRect(px + .5, 46.5, 71, 129);
-      if (c.id === 'sword') x.drawImage(img.idle1, 0, 0, 64, 64, px + 4, 52, 64, 64);
-      else x.drawImage(img[c.id + '_idle'], 0, 0, 48, 48, px + 12, 56, 48, 48);
-      text(c.name, px + 36, 124, 8);
-      text(`HP ${c.hp}  Jarak ${c.reach}`, px + 36, 138, 7, '#ffd23f');
-      text(c.desc[0], px + 36, 150, 7); text(c.desc[1], px + 36, 160, 7);
-      x.drawImage(img.skills, i * 32, 0, 32, 32, px + 24, 164, 12, 12);
-      hot.push({ x: px, y: 46, w: 72, h: 130, fn: () => { save.ch = i; persist(); } });
+      panel(px, 44, 72, 138, on);
+      heroAt(i, px + 36, 92);
+      text(c.name, px + 36, 112, 8, on ? '#ffd23f' : '#fff');
+      [['HP', c.hp / 6, '#e8323c'], ['SPD', c.spd / 100, '#3fc8e8'], ['JARAK', c.reach / 40, '#e8b03f']].forEach(([l, f, col], j) => {
+        text(l, px + 6, 127 + j * 12, 5, '#b8b4c8', 'left');
+        bar(px + 28, 123 + j * 12, 38, 5, f, col);
+      });
+      text(c.desc[0], px + 36, 156, 6, '#cfcfe0'); text(c.desc[1], px + 36, 164, 6, '#cfcfe0');
+      x.drawImage(img.skills, i * 32, 0, 32, 32, px + 14, 168, 10, 10);
+      text('Skill Q', px + 27, 176, 5, '#8fe0f0', 'left');
+      hot.push({ x: px, y: 44, w: 72, h: 138, fn: () => { save.ch = i; persist(); } });
     });
-    btn('⌂', 4, 4, 24, 22, () => state = 'menu');
-    btn('LANJUT', 120, 192, 80, 22, confirm_);
-    btn('← Kembali', 4, 4, 56, 18, back);
+    btn('← Kembali', 8, 196, 70, 22, back);
+    btn('LANJUT ▶', 118, 196, 84, 22, confirm_, 1);
     return;
   }
   if (state === 'levels') {
-    floorFill('t' + (page + 1));
-    x.fillStyle = '#000a'; x.fillRect(0, 0, 320, 240);
-    text(`DUNIA ${page + 1}: ${WORLDS[page]}`, 160, 28, 12, '#ffd23f');
+    floorFill('t' + (page + 1)); vignette();
+    panel(60, 6, 200, 28, 1);
+    text(`DUNIA ${page + 1}: ${WORLDS[page]}`, 160, 25, 11, '#ffd23f');
+    panel(20, 40, 280, 148);
     for (let k = 0; k < 10; k++) {
-      const n = page * 10 + k, px = 32 + (k % 5) * 58, py = 50 + Math.floor(k / 5) * 66, open = n < save.open;
+      const n = page * 10 + k, px = 32 + (k % 5) * 54, py = 48 + Math.floor(k / 5) * 70, open = n < save.open;
       pic(open ? (save.stars[n] ? 'node2' : 'node1') : 'node5', px, py, 38, open ? () => start(n) : null);
       text(String(n + 1), px + 19, py + 24, 11);
+      x.drawImage(img.monsters, (n % 10) * 32, Math.floor(n / 10) * 32, 32, 32, px + 24, py - 4, 14, 14);
       if (open) for (let s = 0; s < 3; s++) pic(save.stars[n] > s ? 'star1' : 'star2', px + 4 + s * 11, py + 42, 10);
     }
-    if (page > 0) btn('<', 4, 100, 22, 28, () => page--);
-    if (page < 4) btn('>', 294, 100, 22, 28, () => page++);
-    btn('⌂', 4, 4, 24, 22, () => state = 'menu');
-    btn('↩', 32, 4, 24, 22, () => state = 'charsel');
-    btn('Ganti Karakter', 110, 196, 100, 18, () => state = 'charsel');
-    btn('← Menu', 4, 4, 48, 18, () => state = 'menu');
-    text(`${ch().name} · tiap level ada bos`, 160, 230, 8);
+    if (page > 0) btn('<', 4, 100, 14, 28, () => page--);
+    if (page < 4) btn('>', 302, 100, 14, 28, () => page++);
+    btn('← Menu', 8, 198, 64, 22, () => state = 'menu');
+    btn('Ganti Karakter', 118, 198, 84, 22, () => state = 'charsel');
+    text(`${ch().name} · tiap level ada bos`, 160, 234, 7, '#cfcfe0');
     return;
   }
   if (state === 'intro') return drawIntro();
@@ -395,10 +447,12 @@ function draw() {
   hot = [];
   x.fillStyle = '#000a'; x.fillRect(0, 0, 320, 240);
   if (state === 'pause') {
-    text('JEDA', 160, 60, 20);
-    pic('resume', 112, 80, 96, pause);
-    pic('again', 112, 112, 96, () => start(lv));
-    pic('quit', 112, 144, 96, () => state = 'levels');
+    panel(100, 48, 120, 140, 1);
+    text('JEDA', 160, 74, 16, '#ffd23f');
+    btn('▶ LANJUT', 116, 88, 88, 22, pause, 1);
+    btn('↻ ULANG', 116, 116, 88, 22, () => start(lv));
+    btn('☰ MENU LEVEL', 116, 144, 88, 22, () => state = 'levels');
+    text(`Level ${lv + 1} · ${C.name.split(',')[0]}`, 160, 182, 6, '#cfcfe0');
   } else if (state === 'win') {
     pic('win' + stars, 70, 45, 180);
     hot.push({ x: 82, y: 135, w: 66, h: 32, fn: () => start(lv) }, { x: 172, y: 135, w: 66, h: 32, fn: confirm_ });
