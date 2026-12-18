@@ -12,3 +12,5 @@ Game HTML5 Canvas statis, tanpa build dan tanpa dependensi.
 ## Aset
 Pixel Crawler - Free Pack oleh Anokolisa. Ketentuan: assets/LICENSE-assets.txt.
 Aset tidak boleh dijual sebagai produk.
+
+Bangunan dan UI: CraftPix.net (Medieval Resource Buildings; Jungle Cartoon UI). Lisensi: https://craftpix.net/file-licenses/
